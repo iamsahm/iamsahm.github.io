@@ -18,7 +18,7 @@ const { name, tagline, interests = [] } = Astro.props;
   </div>
 </header>
 
-<section class="hero" id="about">
+<section class="hero" id="intro">
   <div class="intro-container">
     <div class="cta">
       <h2>Hi, I'm {name.split(' ')[0]}</h2>
@@ -26,8 +26,9 @@ const { name, tagline, interests = [] } = Astro.props;
 
     {interests.length > 0 && (
       <div class="typewriter-container">
-        <p>I like&nbsp;</p>
-        <div class="typewriter-lines">
+        <p class="sr-only">I like {interests.join(', ')}.</p>
+        <p aria-hidden="true">I like&nbsp;</p>
+        <div class="typewriter-lines" aria-hidden="true">
           {interests.map((interest, i) => (
             <div class="typewriter-line">
               <span class="typewriter-visible"></span><span class="typewriter-cursor" style={i > 0 ? "display: none;" : ""}>|</span><span class="typewriter-hidden">{interest}</span>
@@ -43,6 +44,21 @@ const { name, tagline, interests = [] } = Astro.props;
 
       const lines = document.querySelectorAll('.typewriter-line');
       let lineIndex = 0;
+
+      // Show every line straight away for people who ask for less motion
+      function showAll() {
+        lines.forEach((line) => {
+          const hidden = line.querySelector('.typewriter-hidden');
+          line.querySelector('.typewriter-visible').textContent = hidden.textContent;
+          hidden.textContent = '';
+          line.querySelector('.typewriter-cursor').style.display = 'none';
+        });
+      }
+
+      // The caret blinks while typing, then stops so nothing flashes for good
+      function finish(cursor) {
+        setTimeout(() => { cursor.style.display = 'none'; }, 2000);
+      }
 
       function typeLine() {
         if (lineIndex >= lines.length) return;
@@ -69,6 +85,8 @@ const { name, tagline, interests = [] } = Astro.props;
                 cursor.style.display = 'none';
                 typeLine();
               }, delayBetweenLines);
+            } else {
+              finish(cursor);
             }
           }
         }
@@ -76,18 +94,22 @@ const { name, tagline, interests = [] } = Astro.props;
         setTimeout(typeChar, lineIndex === 0 ? delayBetweenLines : 0);
       }
 
-      typeLine();
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        showAll();
+      } else {
+        typeLine();
+      }
     </script>
   </div>
 
   <div class="quick-links-container">
     <a href="#projects">
       see my stuff
-      <span class="arrow">→</span>
+      <span class="arrow" aria-hidden="true">→</span>
     </a>
     <a href="#contact">
       send me a message
-      <span class="arrow">→</span>
+      <span class="arrow" aria-hidden="true">→</span>
     </a>
   </div>
 </section>
@@ -95,7 +117,7 @@ const { name, tagline, interests = [] } = Astro.props;
 <style>
   .header {
     background: var(--color-red);
-    color: var(--color-text-light);
+    color: var(--color-text-dark);
     padding: 0 var(--spacing-sm);
     scroll-snap-align: start;
   }
@@ -118,7 +140,7 @@ const { name, tagline, interests = [] } = Astro.props;
   }
 
   .header nav a {
-    color: var(--color-text-light);
+    color: var(--color-text-dark);
   }
 
   .header nav a:hover {

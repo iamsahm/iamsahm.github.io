@@ -3,7 +3,9 @@
    Playful, childlike color palette with typewriter effects
    ========================================================================== */
 
-@import url("https://fonts.googleapis.com/css2?family=Reddit+Mono:wght@200..900&display=swap");
+/* Reddit Mono is self-hosted via @fontsource-variable/reddit-mono (imported in
+   Layout.astro): the CSP only allows same-origin fonts and styles, and it saves
+   a render-blocking request to a third party */
 
 :root {
   /* --------------------------------------------------------------------------
@@ -37,7 +39,7 @@
      -------------------------------------------------------------------------- */
   --font-heading: 'Arial', system-ui, sans-serif;
   --font-body: 'Arial', system-ui, sans-serif;
-  --font-mono: 'Reddit Mono', monospace;
+  --font-mono: 'Reddit Mono Variable', monospace;
 
   /* Font sizes
      Display sizes scale with vmin (the smaller of width and height) so text grows

@@ -6,6 +6,9 @@ interface Project {
   github: string;
   tech: string[];
   image?: string;
+  imageAlt?: string;
+  imageWidth?: number;
+  imageHeight?: number;
 }
 
 const projects: Project[] = [
@@ -15,14 +18,20 @@ const projects: Project[] = [
     link: "https://train.samholiday.co.uk/",
     github: "https://github.com/iamsahm/train-board",
     tech: ["Next.js", "TypeScript", "Python", "FastAPI"],
-    image: "/train-board.png"
+    image: "/train-board.webp",
+    imageAlt: "Screenshot of the train board showing live departures from London Waterloo",
+    imageWidth: 800,
+    imageHeight: 878
   },
   {
     name: "Cookie Monster",
     description: "An animatronic Cookie Monster that sings 'C is for Cookie' when you walk by. Combines electronics and mechanical engineering with LLM-assisted C++ development to create real-time FFT-driven lip-sync and body movement.",
     github: "https://github.com/iamsahm/cookie-monster",
     tech: ["ESP32", "C++", "PlatformIO"],
-    image: "/cookie-monster.png"
+    image: "/cookie-monster.webp",
+    imageAlt: "Photo of the animatronic Cookie Monster",
+    imageWidth: 800,
+    imageHeight: 1044
   },
   {
     name: "Lighthouse Automation",
@@ -42,7 +51,7 @@ const projects: Project[] = [
     </p>
   </div>
 
-  <div class="carousel-container">
+  <div class="carousel-container" role="region" aria-roledescription="carousel" aria-label="Projects">
     <div class="nav-zone prev-zone">
       <button class="carousel-btn prev" aria-label="Previous project">
         <svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7" /></svg>
@@ -51,7 +60,12 @@ const projects: Project[] = [
 
     <div class="carousel-track">
       {projects.map((project, index) => (
-        <article class="project-card" data-index={index}>
+        <article
+          class="project-card"
+          data-index={index}
+          aria-roledescription="slide"
+          aria-label={`${index + 1} of ${projects.length}`}
+        >
           <div class="card-content">
             <h3>{project.name}</h3>
             <div class="description">
@@ -67,18 +81,25 @@ const projects: Project[] = [
               {project.link && (
                 <a href={project.link} target="_blank" class="link-live">
                   View Live
-                  <span class="arrow">→</span>
+                  <span class="arrow" aria-hidden="true">→</span>
                 </a>
               )}
               <a href={project.github} target="_blank" class="link-github">
                 GitHub
-                <span class="arrow">→</span>
+                <span class="arrow" aria-hidden="true">→</span>
               </a>
             </div>
           </div>
           {project.image && (
             <div class="project-image">
-              <img src={project.image} alt={project.name} />
+              <img
+                src={project.image}
+                alt={project.imageAlt ?? ''}
+                width={project.imageWidth}
+                height={project.imageHeight}
+                loading="lazy"
+                decoding="async"
+              />
             </div>
           )}
         </article>
@@ -98,13 +119,15 @@ const projects: Project[] = [
     </button>
     <div class="carousel-dots">
       {projects.map((_, index) => (
-        <button class="dot" data-index={index} aria-label={`Go to project ${index + 1}`}></button>
+        <button class="dot" data-index={index} aria-label={`Go to project ${index + 1}: ${projects[index].name}`}></button>
       ))}
     </div>
     <button class="carousel-btn next" aria-label="Next project">
       <svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5l7 7-7 7" /></svg>
     </button>
   </div>
+
+  <p class="sr-only" aria-live="polite" id="carousel-status"></p>
 </section>
 
 <script>
@@ -115,7 +138,9 @@ const projects: Project[] = [
   const prevControls = document.querySelectorAll('.prev-zone, .carousel-controls .prev');
   const nextControls = document.querySelectorAll('.next-zone, .carousel-controls .next');
   const dots = document.querySelectorAll('.dot');
+  const status = document.getElementById('carousel-status');
   let currentIndex = 0;
+  let firstRender = true;
   const total = cards.length;
 
   // On mobile the card is capped at the screen height, so a long description
@@ -158,11 +183,21 @@ const projects: Project[] = [
     track.style.transform = `translateX(-${currentIndex * slideWidth}px)`;
     cards.forEach((card, i) => {
       card.classList.toggle('active', i === currentIndex);
+      // Off-screen cards are taken out of the tab order and the accessibility
+      // tree, so keyboard focus never lands on something you can't see
+      (card as HTMLElement).inert = i !== currentIndex;
       setExpanded(card, false);
     });
     dots.forEach((dot, i) => {
       dot.classList.toggle('active', i === currentIndex);
+      if (i === currentIndex) dot.setAttribute('aria-current', 'true');
+      else dot.removeAttribute('aria-current');
     });
+    if (status && !firstRender) {
+      const name = cards[currentIndex].querySelector('h3')?.textContent ?? '';
+      status.textContent = `Project ${currentIndex + 1} of ${total}: ${name}`;
+    }
+    firstRender = false;
     fitDescriptions();
   }
 
@@ -575,25 +610,26 @@ const projects: Project[] = [
   .carousel-dots {
     display: flex;
     justify-content: center;
-    gap: 0.5rem;
+    gap: 0;
   }
 
+  /* The dot stays 10px but the button is 24px, the minimum touch target */
   .dot {
-    width: 10px;
-    height: 10px;
+    width: 24px;
+    height: 24px;
     border-radius: 50%;
     border: none;
-    background: rgba(0, 0, 0, 0.2);
+    background: radial-gradient(circle, rgba(0, 0, 0, 0.2) 5px, transparent 5.5px);
     cursor: pointer;
     padding: 0;
   }
 
   .dot.active {
-    background: var(--color-text-dark);
+    background: radial-gradient(circle, var(--color-text-dark) 5px, transparent 5.5px);
   }
 
   .dot:hover {
-    background: rgba(0, 0, 0, 0.4);
+    background: radial-gradient(circle, rgba(0, 0, 0, 0.4) 5px, transparent 5.5px);
   }
 
   .dot.active:hover {
